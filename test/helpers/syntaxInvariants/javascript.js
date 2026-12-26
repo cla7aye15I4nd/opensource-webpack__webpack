@@ -1953,6 +1953,10 @@ let lastModule;
 let lastExpected = null;
 /** @type {boolean | undefined} */
 let lastContained;
+// What its prints that ran as it does answered: several presets often print it
+// alike. Any other runs again, as under Deno a run can end early.
+/** @type {Map<string, string>} */
+const lastAnswers = new Map();
 
 /**
  * How {@link behaviorDifference} runs a print.
@@ -1983,6 +1987,7 @@ const behaviorDifference = (source, printed, run = {}) => {
 	if (source !== lastSource || module !== lastModule) {
 		lastSource = source;
 		lastModule = module;
+		lastAnswers.clear();
 		// Watching the built-ins doubles a run, so only a compressed print asks.
 		lastContained = run.compressed ? selfContained(source, module) : undefined;
 		const first = behaviorOf(source, module, lastContained === true);
@@ -2027,7 +2032,9 @@ const behaviorDifference = (source, printed, run = {}) => {
 	}
 	// Printed as written, it runs as it does.
 	if (printed === source) return [];
-	const answered = behaviorOf(printed, module).transcript;
+	const known = lastAnswers.get(printed);
+	const answered =
+		known === undefined ? behaviorOf(printed, module).transcript : known;
 	// A print that cannot run here, as it imports, answers for nothing either.
 	if (answered === undefined) return null;
 	/**
@@ -2039,7 +2046,10 @@ const behaviorDifference = (source, printed, run = {}) => {
 			? contractual(transcript, source)
 			: transcript;
 	let got = owed(answered);
-	if (got === expected) return [];
+	if (got === expected) {
+		lastAnswers.set(printed, /** @type {string} */ (answered));
+		return [];
+	}
 	// WHY: a collection on a loaded heap can take a run's whole time, so a print
 	// that times out where its source did not runs once more.
 	if (STRAY_TERMINATIONS) {

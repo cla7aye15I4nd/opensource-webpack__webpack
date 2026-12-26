@@ -662,7 +662,7 @@ describe("SourceProcessor plugins", () => {
 				)
 			);
 		expect(skipping).toBe(0);
-		expect(other).toBe(40000);
+		expect(other).toBe(20000);
 		const css = syntaxOf("css");
 		/** @type {string[]} */
 		const names = [];

@@ -404,6 +404,29 @@ describe("the behavior relation", () => {
 		).toHaveLength(1);
 	});
 
+	it("should answer alike for a print it already ran", () => {
+		const source = "console.log(1);";
+		const wrong = "console.log(2);";
+		const first = behaviorDifference(source, wrong);
+
+		expect(first).toHaveLength(1);
+		expect(behaviorDifference(source, wrong)).toEqual(first);
+		// Against another source the same print is right, each time it is asked.
+		expect(behaviorDifference("console.log(1 + 1);", wrong)).toEqual([]);
+		expect(behaviorDifference("console.log(1 + 1);", wrong)).toEqual([]);
+		expect(behaviorDifference(source, wrong)).toEqual(first);
+	});
+
+	it("should run a print again after an answer it did not accept", () => {
+		// `console.log` is the runner's own, so through it a print sees earlier runs:
+		// this one is wrong on its first run alone, as one cut short would be.
+		const printed =
+			"console.log(console.log.constructor('return this.ran?1:(this.ran=2)')())";
+
+		behaviorDifference("console.log(1);", printed);
+		expect(behaviorDifference("console.log(1);", printed)).toEqual([]);
+	});
+
 	it("should report a printed script that times out", () => {
 		const [report] =
 			/** @type {import("../../helpers/syntaxInvariants/relations").Report[]} */ (
